@@ -1,4 +1,9 @@
-"""Stand-in Triton GEMM/BMM micro-kernel until Person 1's kernels land.
+"""Reference Triton GEMM/BMM micro-kernel that accepts every search-space config.
+
+The team kernel is ``dietcode.kernels`` (Person 1); it currently accepts only
+tiles of 16-64, 4/8 warps and 2-4 stages. This kernel has no such limits, so the
+search-space policy check (``scripts/check_search_space.py --kernel standin``)
+can measure configs the team kernel rejects.
 
 Based on the Triton tutorial matmul, extended with a batch grid axis, arbitrary
 strides, and masked loads/stores on M, N and K ("local padding", DietCode §4.1),

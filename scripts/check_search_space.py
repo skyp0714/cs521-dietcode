@@ -5,8 +5,12 @@ on a few dynamic-sweep shapes, then reports:
 1. compile failures, spills and shared-memory estimate error for configs in the default space;
 2. per shape, whether the overall best config was pruned from the default space, and the regret.
 
-    python scripts/check_search_space.py                      # measure (about 1 h on H100)
+    python scripts/check_search_space.py                      # team kernel (Person 1)
+    python scripts/check_search_space.py --kernel standin     # every config (about 1 h on H100)
     python scripts/check_search_space.py --limit 40 --t-values 1,64   # quick smoke run
+
+The team kernel currently rejects configs outside its own limits; those are
+skipped (and counted). Use ``--kernel standin`` to measure the whole space.
     python scripts/check_search_space.py --summarize results/tuning/space-check-*.jsonl
 """
 
@@ -53,13 +57,18 @@ def pruned_by(config, limits):
 
 def measure(args):
     import torch
-    from dietcode.measure import make_inputs, measure_config
+    from dietcode.measure import get_backend, make_inputs, measure_config
     from dietcode.search_space import device_limits
 
     device = torch.device("cuda", torch.cuda.current_device())
     torch.manual_seed(args.seed)
     limits = device_limits(device)
     configs = enumerate_configs(limits, choices=WIDE_CHOICES, policy=NO_ACC_RULES)
+    backend = get_backend(args.kernel)
+    rejected = [c for c in configs if not backend.accepts(c)]
+    configs = [c for c in configs if backend.accepts(c)]
+    print(f"{args.kernel} kernel accepts {len(configs)} hard-limit configs, rejects {len(rejected)} "
+          f"({sum(1 for c in rejected if pruned_by(c, limits) is None)} of them in the default space)")
     if args.limit:
         configs = configs[:: max(1, len(configs) // args.limit)][: args.limit]
     problems = sweep_problems(args.t_values)
@@ -70,7 +79,8 @@ def measure(args):
     header = {
         "kind": "header", "gpu": torch.cuda.get_device_name(device), "limits": limits,
         "torch": torch.__version__, "triton": __import__("triton").__version__,
-        "t_values": args.t_values, "num_configs": len(configs),
+        "t_values": args.t_values, "num_configs": len(configs), "kernel": args.kernel,
+        "rejected_configs": len(rejected),
         "default_choices": DEFAULT_CHOICES, "default_policy": asdict(SpacePolicy()),
     }
     print(f"{len(configs)} configs x {len(problems)} shapes -> {output}", flush=True)
@@ -80,7 +90,7 @@ def measure(args):
         for i, config in enumerate(configs):
             reason = pruned_by(config, limits)
             for workload, t, problem in problems:
-                record = measure_config(torch, config, problem, inputs[id(problem)],
+                record = measure_config(torch, config, problem, inputs[id(problem)], backend=args.kernel,
                                         warmup=args.warmup, repeats=args.repeats)
                 record.update(kind="measurement", workload=workload, t=t,
                               in_default_space=reason is None, pruned_by=reason,
@@ -98,7 +108,11 @@ def summarize(path):
     rows = [json.loads(line) for line in Path(path).read_text().splitlines()]
     header = next((r for r in rows if r.get("kind") == "header"), {})
     rows = [r for r in rows if r.get("kind") == "measurement"]
-    print(f"{header.get('gpu')}  torch {header.get('torch')}  triton {header.get('triton')}")
+    print(f"{header.get('gpu')}  torch {header.get('torch')}  triton {header.get('triton')}  "
+          f"kernel {header.get('kernel', 'standin')}")
+    if header.get("rejected_configs"):
+        print(f"note: {header['rejected_configs']} configs were rejected by the kernel and not measured; "
+              "'best (all)' covers measured configs only")
     print(f"limits: {header.get('limits')}")
 
     by_config = defaultdict(list)
@@ -153,6 +167,7 @@ def summarize(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--t-values", type=lambda s: [int(v) for v in s.split(",")], default=[1, 16, 64, 128])
+    parser.add_argument("--kernel", choices=["person1", "standin"], default="person1")
     parser.add_argument("--limit", type=int, help="measure an evenly spaced subset of configs")
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--repeats", type=int, default=10)

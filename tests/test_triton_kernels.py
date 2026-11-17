@@ -54,5 +54,33 @@ class StandInKernelTests(unittest.TestCase):
                                    rtol=1e-2, atol=5e-2)
 
 
+@unittest.skipUnless(_cuda_available(), "CUDA and Triton required")
+class MeasureTests(unittest.TestCase):
+    def test_measure_both_backends(self):
+        import torch
+        from dietcode.measure import make_inputs, measure_config
+
+        problem = Problem("bmm", 33, 47, 70, batch=3, dtype="float16")
+        inputs = make_inputs(torch, problem, torch.device("cuda"))
+        config = KernelConfig(16, 64, 16, 4, 4)  # compiled by no other test, so resources are captured
+        for backend in ("person1", "standin"):
+            with self.subTest(backend=backend):
+                record = measure_config(torch, config, problem, inputs, backend=backend, warmup=1, repeats=3)
+                self.assertTrue(record["ok"], record)
+                self.assertGreater(record["n_regs"], 0)
+                self.assertGreater(record["kernel_us_median"], 0)
+                self.assertEqual(len(record["call_us"]), 3)
+
+    def test_rejected_config_is_recorded_not_raised(self):
+        import torch
+        from dietcode.measure import make_inputs, measure_config
+
+        problem = Problem("gemm", 16, 16, 16, dtype="float16")
+        inputs = make_inputs(torch, problem, torch.device("cuda"))
+        record = measure_config(torch, KernelConfig(128, 128, 32, 4, 2), problem, inputs, backend="person1")
+        self.assertFalse(record["ok"])
+        self.assertEqual(record["error_type"], "Unsupported")
+
+
 if __name__ == "__main__":
     unittest.main()
