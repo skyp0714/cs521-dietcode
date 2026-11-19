@@ -53,8 +53,16 @@ using each config's measured `α, β`.
 3. keeps the κ with the lowest squared error of log latency.
 
 A config needs measurements at two or more different `k_steps` to learn `α`;
-otherwise `α = 0`. With `alignment` on, configs get separate `(α, β)` for shapes whose
-m, n, k are all multiples of 16 and for the rest (Triton compiles those differently).
+otherwise `α = 0`. With `alignment` on, each config gets separate `(α, β)` for three
+groups of shapes, because Triton compiles a different kernel for each: some dimension
+is 1 (`"1"`), m, n and k all multiples of 16 (`"a"`), and the rest (`"u"`). A group
+with no measurements borrows a neighbouring group's numbers unchanged.
+
+**The training shapes must cover every group the test shapes fall in.** In the BERT
+sweeps, dense is always aligned (m = 16T), but BMM at odd T is unaligned. Training with
+only one odd T left unaligned BMM almost unlearned: on the A100, BMM predictions were off
+by up to 10× for slow configs. Adding odd train T (9, 25, 57, 97) halved the BMM error
+on the laptop (median log error 0.13–0.31 → 0.07–0.12).
 
 **Using it.** `DietCodePredictor` stores κ, the device limits and each config's
 `(α, β, blocks_per_SM)` in JSON. `predict_us` is a few lines of pure Python, so
@@ -100,7 +108,8 @@ shape-generic part (our `f_MK`). Everything else is computed from the shape.
 | Shape of `f_MK` | One constant per kernel | `α_M + β_M · k_steps`: a fixed per-tile cost plus a cost per K step | Our sweeps mix K = 64 (BMM-NT), K = 768 (dense) and K = T (BMM-NN). With small K, prologue/epilogue cost is a large share of the tile. Setting `α_M = 0` gives the paper's form. |
 | Occupancy `f_OCC` | Same formula. Divides by `NumCores` | Same formula. Divides by `slots = num_SMs × blocks_per_SM(M)` | A GPU SM runs several blocks at once. `blocks_per_SM` comes from the compiled kernel's registers and shared memory (threads, registers, shared-memory limits per SM). |
 | Padding `f_pad` | One ratio of padded to real program size | Built into the counts: padded tiles in M, N and padded K steps | Equivalent when `α_M = 0` (latency ∝ padded FLOPs). With `α_M`, K padding only scales the per-step term. |
-| Alignment | Not modelled (TVM uses local padding) | Separate `(α, β)` for shapes whose m, n, k are all multiples of 16, and for the rest | Triton compiles a different variant for unaligned sizes, with up to 2× the registers and less shared memory, so the same config behaves like a different kernel. |
+| Alignment | Not modelled (TVM uses local padding) | Separate `(α, β)` for three groups: a dimension equal to 1, all of m, n, k multiples of 16, and the rest | Triton compiles a different variant for each: unaligned sizes use up to 2× the registers and less shared memory, so the same config behaves like a different kernel. |
+| Spilling configs | — | Configs whose compiled kernel spills registers on a train shape are left out of the candidates (`eval_predictor.py`; `--keep-spilling` keeps them) | They are slow (up to about 1 ms for a small BMM) and badly predicted, and were never the best config. |
 | Training | Online, during evolutionary search; XGBoost and `k` updated as measurements arrive | Offline batch fit: closed-form weighted least squares per config (relative error ≈ log error), grid search over κ ∈ {0, 0.05, …, 1} | Pure Python, no numpy, deterministic, and fast (seconds). The joint tuner (measure, refit, repeat) is not built yet. |
 | What is measured | Program runtime from TVM's measurer | Kernel-only time: CUDA-graph replay, launch overhead removed | Fitting on per-call time (with the ~50 µs Python/WSL launch gap on the laptop) dropped Spearman from 0.92 to 0.24. |
 | Runtime dispatch | Decision tree over shapes, exported as C | `argmin predict_us` over the candidates, cached per shape by `RuntimeDispatcher` | Prediction is pure Python and cheap; Person 3 owns dispatch. A decision tree remains an option. |
@@ -113,21 +122,21 @@ variant `paper`.
 ## How the two compare so far
 
 Laptop GPU (RTX 5060, Triton 3.9), Person 1's kernel with its config limits bypassed,
-328 configs. Trained on T = 1, 16, 33, 64, 128; tested on unseen T = 5, 43, 81, 119
-for dense, BMM-NT and BMM-NN ([eval_predictor.py](../scripts/eval_predictor.py),
-with `--remeasure`). Regret = latency of the picked config / best measured latency.
+328 configs, spilling configs dropped. Trained on T = 1, 9, 16, 25, 33, 57, 64, 97, 128;
+tested on unseen T = 5, 43, 81, 119 for dense, BMM-NT and BMM-NN
+([eval_predictor.py](../scripts/eval_predictor.py), without `--remeasure`).
+Regret = latency of the picked config / best measured latency (over all configs).
 
 | | Fit error (RMSE of log latency, train) | Regret, test geomean | Regret, test worst | Regret, train geomean |
 | --- | --- | --- | --- | --- |
-| Ours (full) | 0.18 | 1.071 | 1.173 | 1.056 |
-| Paper-style | 0.36 | 1.045 | 1.275 | 1.074 |
-| One fixed config for all shapes | — | 1.228 | 2.433 | 1.243 |
+| Ours (full) | 0.15 | 1.074 | 1.259 | 1.059 |
+| Paper-style | 0.38 | 1.094 | 1.511 | 1.088 |
+| One fixed config for all shapes | — | 1.272 | 2.315 | 1.259 |
 
 - Both models choose far better than a single fixed config, which is the paper's main claim.
-- Ours fits the measurements twice as closely and has the better worst case.
-  The paper-style model is slightly better on average on unseen T. Picking a kernel
-  only needs the fastest few in the right order, so a better overall fit does not
-  automatically mean better picks.
+- Ours fits the measurements more than twice as closely and is better on both average
+  and worst case. (With only one odd train T, the paper-style model had been slightly
+  better on average: the extra parameters need data from each alignment group.)
 - Dense is predicted within 1–5% of the best config at every T. The remaining errors
   are in small BMMs, and in configs that spill heavily (up to 1,246 spilled registers,
   about 1 ms), which are never picked.

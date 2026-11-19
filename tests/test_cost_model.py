@@ -95,6 +95,16 @@ class FitTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             model.predict_us(unaligned, KernelConfig(128, 128, 64, 8, 2))
 
+    def test_alignment_classes_and_fallback(self):
+        from dietcode.cost_model import alignment_class
+
+        self.assertEqual(alignment_class(Problem("gemm", 64, 64, 64)), "a")
+        self.assertEqual(alignment_class(Problem("gemm", 63, 64, 64)), "u")
+        self.assertEqual(alignment_class(Problem("bmm", 1, 64, 1, batch=192)), "1")
+        model = fit(synthetic(0.6, [(3.0, 0.5), (1.0, 2.0), (0.5, 0.25)]), LIMITS)  # aligned only
+        size_one = Problem("bmm", 1, 1, 64, batch=4, dtype="float16")
+        self.assertGreater(model.predict_us(size_one, CONFIGS[0]), 0)  # falls back to "a"
+
     def test_rejects_bad_latency(self):
         with self.assertRaises(ValueError):
             fit([Sample(SHAPES[0], CONFIGS[0], 0.0)], LIMITS)

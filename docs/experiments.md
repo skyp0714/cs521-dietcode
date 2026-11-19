@@ -33,8 +33,10 @@ session does not kill them.
 ## 2. Main experiment: predictor accuracy on unseen T
 
 [eval_predictor.py](../scripts/eval_predictor.py) measures the three paper workloads
-(dense, BMM-NT, BMM-NN) on train T = 1, 16, 33, 64, 128 and unseen test T = 5, 43, 81,
-119; fits the model on train T only; and scores its picks on test T.
+(dense, BMM-NT, BMM-NN) on train T = 1, 9, 16, 25, 33, 57, 64, 97, 128 and unseen test
+T = 5, 43, 81, 119; fits the model on train T only; and scores its picks on test T.
+Configs that spill registers on a train shape are dropped from the candidates
+(`--keep-spilling` keeps them).
 
 ```bash
 # a. smoke test, about 1 minute
@@ -42,7 +44,7 @@ $PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 10
     --train-t 1,33 --test-t 5 --repeats 3 --output results/tuning/eval-smoke.jsonl
 $PY scripts/eval_predictor.py analyze results/tuning/eval-smoke.jsonl --plots results/plots/smoke
 
-# b. full run: every 2nd default config (356 on A100) x 27 shapes, about 45-60 min
+# b. full run: every 2nd default config (356 on A100) x 39 shapes, about 60-90 min
 $PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 2 \
     --output results/tuning/eval-a100.jsonl
 
@@ -57,6 +59,7 @@ $PY scripts/eval_predictor.py analyze results/tuning/eval-a100.jsonl --remeasure
 | `--config-stride N` | Measure every N-th config of the default search space. `1` = all of them (about twice as long). |
 | `--train-t`, `--test-t` | Comma-separated sequence lengths. Keep them disjoint. |
 | `--repeats` | CUDA-graph replays per measurement (default 15). |
+| several files (analyze) | `analyze a.jsonl b.jsonl` combines measurements from the same GPU, e.g. extra train T measured later with `--test-t ""`. |
 | `--remeasure` (analyze) | Re-times each method's pick and the 3 fastest configs per shape and keeps the faster time. One slow outlier otherwise distorts regret. |
 | `--latency` (analyze) | `kernel-min` (default, minimum replay time) or `kernel` (median). |
 
@@ -121,3 +124,16 @@ GPU (except `--remeasure`).
   They are scored separately.
 - **Laptop reference numbers** (RTX 5060, 328 configs): test regret geomean 1.071 (ours),
   1.045 (paper-style), 1.228 (one fixed config). See [cost-model.md](cost-model.md).
+
+## Adding train T to an existing run
+
+A run made before the odd train T were added (train T = 1, 16, 33, 64, 128) predicts
+unaligned BMM poorly. Measure only the missing T, with the same `--config-stride` on the
+same GPU, and analyze both files together:
+
+```bash
+$PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 2 \
+    --train-t 9,25,57,97 --test-t "" --output results/tuning/eval-a100-odd.jsonl
+$PY scripts/eval_predictor.py analyze results/tuning/eval-a100.jsonl results/tuning/eval-a100-odd.jsonl \
+    --remeasure --plots results/plots/a100-odd | tee results/plots/a100-odd-summary.txt
+```

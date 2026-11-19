@@ -64,10 +64,26 @@ def is_aligned(problem: Problem) -> bool:
     return problem.m % 16 == 0 and problem.n % 16 == 0 and problem.k % 16 == 0
 
 
+def alignment_class(problem: Problem) -> str:
+    """Which compiled variant Triton is likely to use for this shape.
+
+    "1": some dimension is 1 (Triton specializes integers equal to 1);
+    "a": m, n and k are all multiples of 16; "u": anything else.
+    Each class is a different compiled kernel with its own speed and registers.
+    """
+    if min(problem.m, problem.n, problem.k) == 1:
+        return "1"
+    return "a" if is_aligned(problem) else "u"
+
+
+# When a class was never measured for a config, borrow the closest one.
+_FALLBACK = {"a": ("u", "1"), "u": ("a", "1"), "1": ("u", "a")}
+
+
 def param_key(config: KernelConfig, problem: Problem | None, spec: ModelSpec) -> str:
     if not spec.alignment or problem is None:
         return config_key(config)
-    return f"{config_key(config)}|{'a' if is_aligned(problem) else 'u'}"
+    return f"{config_key(config)}|{alignment_class(problem)}"
 
 
 def blocks_per_sm(config: KernelConfig, limits: Mapping[str, int],
@@ -118,9 +134,11 @@ class DietCodePredictor:
         key = param_key(config, problem, self.spec)
         entry = self.params.get(key)
         if entry is None and self.spec.alignment:
-            # Only one alignment class was measured: reuse it unadjusted.
-            other = "u" if key.endswith("|a") else "a"
-            entry = self.params.get(f"{config_key(config)}|{other}")
+            # This alignment class was never measured: reuse the closest one unadjusted.
+            for other in _FALLBACK[key.rsplit("|", 1)[1]]:
+                entry = self.params.get(f"{config_key(config)}|{other}")
+                if entry is not None:
+                    break
         if entry is None:
             raise KeyError(f"config {config_key(config)} was never measured; it has no parameters")
         return entry

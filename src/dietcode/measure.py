@@ -19,7 +19,7 @@ from typing import Any
 
 from .benchmark import measure_latency
 from .contracts import KernelCandidate, KernelConfig, Problem
-from .cost_model import config_key, is_aligned
+from .cost_model import alignment_class, config_key
 
 TARGET_GRAPH_US = 2000.0  # replay length per sample; amortizes event resolution
 
@@ -62,7 +62,7 @@ def _compiled_kernels(jit_function) -> list:
     return kernels
 
 
-# (config, aligned) -> compiled resources; filled when a call compiles.
+# (config, alignment class) -> compiled resources; filled when a call compiles.
 _RESOURCES: dict[tuple, dict] = {}
 
 
@@ -144,7 +144,7 @@ def measure_config(torch, config: KernelConfig, problem: Problem, inputs, *,
     except Exception as exc:  # OutOfResources, compiler errors, launch failures
         record.update(ok=False, error_type=type(exc).__name__, error=str(exc)[:500])
         return record
-    key = (config, is_aligned(problem))
+    key = (config, alignment_class(problem))
     new = [k for k in _compiled_kernels(jit_function) if id(k) not in before]
     if new:
         _RESOURCES[key] = _resources_of(new[-1])

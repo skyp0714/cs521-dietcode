@@ -23,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_search_space import sweep_problems  # noqa: E402
 from dietcode.search_space import enumerate_configs  # noqa: E402
 
-TRAIN_T = [1, 16, 33, 64, 128]
+# Odd T gives sizes that are not multiples of 16, which Triton compiles as a different
+# kernel; train T must cover that case because every test T below is odd.
+TRAIN_T = [1, 9, 16, 25, 33, 57, 64, 97, 128]
 TEST_T = [5, 43, 81, 119]  # from the paper's evaluation points (Fig. 8/10)
 
 
@@ -131,18 +133,37 @@ def analyze(args):
     from dietcode.cost_model import ModelSpec, Sample, config_key, fit, spearman
 
     field = {"kernel": "kernel_us_median", "kernel-min": "kernel_us"}[args.latency]
-    header, rows = {}, []
-    for line in args.data.read_text().splitlines():
-        row = json.loads(line)
-        if row.get("kind") == "header":
-            header = row
-        elif row.get("ok"):
-            value = row[field]
-            row["latency"] = min(value) if isinstance(value, list) else value
-            row["sample"] = Sample(Problem(**row["problem"]), KernelConfig(**row["config"]), row["latency"],
-                                   row.get("n_regs"), row.get("shared_bytes"))
-            rows.append(row)
+    header, unique = {}, {}
+    for path in args.data:  # several files can be combined, e.g. extra train T measured later
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            if row.get("kind") == "header":
+                if header and header.get("gpu") != row.get("gpu"):
+                    raise SystemExit(f"{path} was measured on {row.get('gpu')}, not {header.get('gpu')}")
+                header = header or row
+            elif row.get("ok"):
+                value = row[field]
+                row["latency"] = min(value) if isinstance(value, list) else value
+                key = (row["split"], row["workload"], row["t"], row["config_name"])
+                if key not in unique or row["latency"] < unique[key]["latency"]:
+                    unique[key] = row
+    rows = list(unique.values())
+    for row in rows:
+        row["sample"] = Sample(Problem(**row["problem"]), KernelConfig(**row["config"]), row["latency"],
+                               row.get("n_regs"), row.get("shared_bytes"))
     limits = header["limits"]
+    train_t = sorted({r["t"] for r in rows if r["split"] == "train"})
+    test_t = sorted({r["t"] for r in rows if r["split"] == "test"})
+
+    # Configs whose compiled kernel spills registers on a train shape are dropped from the
+    # candidates (decided from train data only). They are slow and badly predicted.
+    spilling = {r["config_name"] for r in rows if r["split"] == "train" and (r.get("n_spills") or 0) > 0}
+    oracle = defaultdict(lambda: float("inf"))  # best over ALL measured configs, spilling or not
+    for r in rows:
+        oracle[(r["split"], r["workload"], r["t"])] = min(oracle[(r["split"], r["workload"], r["t"])],
+                                                           r["latency"])
+    if not args.keep_spilling:
+        rows = [r for r in rows if r["config_name"] not in spilling]
     by_shape = defaultdict(list)  # (split, workload, t) -> rows
     for r in rows:
         by_shape[(r["split"], r["workload"], r["t"])].append(r)
@@ -168,27 +189,29 @@ def analyze(args):
     scatter = defaultdict(list)  # workload -> (measured, predicted) on test shapes
     for (split, workload, t), rs in sorted(by_shape.items(), key=lambda kv: (kv[0][1], kv[0][2])):
         best = min(rs, key=lambda r: r["latency"])
-        entry = {"split": split, "workload": workload, "t": t, "best_us": best["latency"],
+        best_us = min(best["latency"], oracle[(split, workload, t)])
+        entry = {"split": split, "workload": workload, "t": t, "best_us": best_us,
                  "best": best["config_name"]}
         for name, model in models.items():
             usable = [r for r in rs if model.knows(r["sample"].config)]
             pred = [model.predict_us(r["sample"].problem, r["sample"].config) for r in usable]
             meas = [r["latency"] for r in usable]
             pick = min(range(len(usable)), key=pred.__getitem__)
-            entry[f"{name}_regret"] = meas[pick] / best["latency"]
+            entry[f"{name}_regret"] = meas[pick] / best_us
             entry[f"{name}_spearman"] = spearman(pred, meas)
             entry[f"{name}_pick"] = usable[pick]["config_name"]
             entry[f"{name}_logerr"] = statistics.median(abs(math.log(p / m)) for p, m in zip(pred, meas))
             if name == "full" and split == "test":
                 scatter[workload] += list(zip(meas, pred))
         static_rows = [r for r in rs if r["config_name"] == static]
-        entry["static_regret"] = static_rows[0]["latency"] / best["latency"] if static_rows else float("nan")
+        entry["static_regret"] = static_rows[0]["latency"] / best_us if static_rows else float("nan")
         results.append(entry)
 
     # ---- text summary
     print(f"{header['gpu']}  triton {header['triton']}  kernel {header['kernel']}  "
           f"unlocked={header['unlocked']}  configs={header['num_configs']}")
-    print(f"train T={header['train_t']}  test T={header['test_t']}  latency={args.latency}")
+    print(f"train T={train_t}  test T={test_t}  latency={args.latency}  "
+          f"spilling configs {'kept' if args.keep_spilling else 'dropped'}: {len(spilling)}")
     print(f"fit: full kappa={models['full'].kappa:.2f} rmse(log)={models['full'].metadata['train_rmse_log']:.3f}; "
           f"paper kappa={models['paper'].kappa:.2f} rmse(log)={models['paper'].metadata['train_rmse_log']:.3f}; "
           f"static config={static}\n")
@@ -223,7 +246,7 @@ def analyze(args):
         ax.set_ylim(lo, hi)
         rho = statistics.mean(e["full_spearman"] for e in results
                               if e["split"] == "test" and e["workload"] == workload)
-        ax.set_title(f"{title}\nmean Spearman {rho:.2f} (test T={header['test_t']})",
+        ax.set_title(f"{title}\nmean Spearman {rho:.2f} (test T={test_t})",
                      fontsize=10, color=INK, loc="left")
         ax.set_xlabel("measured kernel time (µs)", color=INK_2, fontsize=9)
     axes[0].set_ylabel("predicted (µs)", color=INK_2, fontsize=9)
@@ -238,7 +261,7 @@ def analyze(args):
     for ax, (workload, title) in zip(axes, WORKLOADS):
         _style(ax)
         es = [e for e in results if e["workload"] == workload]
-        for t in header["test_t"]:
+        for t in test_t:
             ax.axvspan(t - 2.5, t + 2.5, color=GRID, alpha=0.7, linewidth=0)
         for name, color in SERIES.items():
             ts = [e["t"] for e in es]
@@ -284,14 +307,16 @@ def main(argv=None):
     m = sub.add_parser("measure")
     m.add_argument("--unlock-kernel-configs", action="store_true")
     m.add_argument("--config-stride", type=int, default=1, help="measure every n-th default config")
-    m.add_argument("--train-t", type=lambda s: [int(v) for v in s.split(",")], default=TRAIN_T)
-    m.add_argument("--test-t", type=lambda s: [int(v) for v in s.split(",")], default=TEST_T)
+    m.add_argument("--train-t", type=lambda s: [int(v) for v in s.split(",") if v], default=TRAIN_T)
+    m.add_argument("--test-t", type=lambda s: [int(v) for v in s.split(",") if v], default=TEST_T)
     m.add_argument("--warmup", type=int, default=5)
     m.add_argument("--repeats", type=int, default=15)
     m.add_argument("--seed", type=int, default=521)
     m.add_argument("--output", type=Path)
     a = sub.add_parser("analyze")
-    a.add_argument("data", type=Path)
+    a.add_argument("data", type=Path, nargs="+", help="one or more measurement files from the same GPU")
+    a.add_argument("--keep-spilling", action="store_true",
+                   help="keep configs that spill registers on a train shape (dropped by default)")
     a.add_argument("--latency", choices=["kernel", "kernel-min"], default="kernel-min")
     a.add_argument("--plots", type=Path, default=Path("results/plots"))
     a.add_argument("--remeasure", action="store_true",
