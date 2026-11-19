@@ -24,7 +24,11 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 | [contracts.py](src/dietcode/contracts.py) | Shared definitions for problems, kernel candidates, and the predictor interface. |
 | [kernels/](src/dietcode/kernels/) | Configurable FP16 Triton GEMM/BMM candidates with masked edge handling. |
 | [benchmark.py](src/dietcode/benchmark.py) | Problems → generated tensors → baseline execution, correctness checks, timing JSON. |
+| [search_space.py](src/dietcode/search_space.py) | GPU limits → shape-generic kernel configs (730 on H100, 712 on A100). |
+| [measure.py](src/dietcode/measure.py) | Config + problem → correctness, compile time, registers/shared memory, kernel-only latency. |
+| [cost_model.py](src/dietcode/cost_model.py) | Measurements → fitted `DietCodePredictor` (`predict_us`). See [cost model](docs/cost-model.md). |
 | [dispatch.py](src/dietcode/dispatch.py) | Tensors + candidates + predictor → selected kernel → result tensor. Currently falls back to PyTorch without candidates. |
+| [eval_predictor.py](scripts/eval_predictor.py) | Measure train/test shapes → fit → regret table and plots. See [experiments](docs/experiments.md). |
 | [run_gpu_baselines.sh](scripts/run_gpu_baselines.sh) | Runs all three GPU baselines and saves results plus environment records. |
 
 ## TODO — connect the components
@@ -43,6 +47,7 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
   the baselines and a per-shape Triton tuner on frozen unseen shapes, then report results.
 
 [GPU setup / running](docs/gpu-setup.md) · [Interface details](docs/interfaces.md) ·
-[Evaluation plan](docs/evaluation.md) · [Week 1–2 kernels](docs/kernels.md)
+[Evaluation plan](docs/evaluation.md) · [Week 1–2 kernels](docs/kernels.md) ·
+[Cost model](docs/cost-model.md) · [Cost-model experiments](docs/experiments.md)
 
 AI assistance: OpenAI Codex helped create the initial scaffold, tests, and documentation.
