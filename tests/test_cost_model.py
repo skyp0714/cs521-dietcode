@@ -66,7 +66,7 @@ class FitTests(unittest.TestCase):
         model = fit(synthetic(0.6, truth), LIMITS)
         self.assertAlmostEqual(model.kappa, 0.6)
         for config, (alpha, beta) in zip(CONFIGS, truth):
-            params = model.params[f"{config_key(config)}|a"]
+            params = model.params[f"{config_key(config)}|aaa"]
             self.assertAlmostEqual(params["alpha"], alpha, places=6)
             self.assertAlmostEqual(params["beta"], beta, places=6)
         self.assertLess(model.metadata["train_rmse_log"], 1e-9)
@@ -98,9 +98,10 @@ class FitTests(unittest.TestCase):
     def test_alignment_classes_and_fallback(self):
         from dietcode.cost_model import alignment_class
 
-        self.assertEqual(alignment_class(Problem("gemm", 64, 64, 64)), "a")
-        self.assertEqual(alignment_class(Problem("gemm", 63, 64, 64)), "u")
-        self.assertEqual(alignment_class(Problem("bmm", 1, 64, 1, batch=192)), "1")
+        self.assertEqual(alignment_class(Problem("gemm", 64, 64, 64)), "aaa")
+        self.assertEqual(alignment_class(Problem("bmm", 43, 64, 43, batch=192)), "uau")  # BMM-NN, odd T
+        self.assertEqual(alignment_class(Problem("bmm", 43, 43, 64, batch=192)), "uua")  # BMM-NT, odd T
+        self.assertEqual(alignment_class(Problem("bmm", 1, 64, 1, batch=192)), "1a1")
         model = fit(synthetic(0.6, [(3.0, 0.5), (1.0, 2.0), (0.5, 0.25)]), LIMITS)  # aligned only
         size_one = Problem("bmm", 1, 1, 64, batch=4, dtype="float16")
         self.assertGreater(model.predict_us(size_one, CONFIGS[0]), 0)  # falls back to "a"

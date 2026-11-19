@@ -64,20 +64,19 @@ def is_aligned(problem: Problem) -> bool:
     return problem.m % 16 == 0 and problem.n % 16 == 0 and problem.k % 16 == 0
 
 
+def _size_class(value: int) -> str:
+    return "1" if value == 1 else ("a" if value % 16 == 0 else "u")
+
+
 def alignment_class(problem: Problem) -> str:
-    """Which compiled variant Triton is likely to use for this shape.
+    """Which compiled variant Triton is likely to use for this shape: one letter per m, n, k.
 
-    "1": some dimension is 1 (Triton specializes integers equal to 1);
-    "a": m, n and k are all multiples of 16; "u": anything else.
-    Each class is a different compiled kernel with its own speed and registers.
+    Triton specializes each integer argument separately: "1" if it equals 1, "a" if it is
+    a multiple of 16, "u" otherwise. So "aaa" is a fully aligned shape, "uau" an odd-T
+    BMM-NN (odd m and k) and "uua" an odd-T BMM-NT (odd m and n). Each pattern compiles to
+    a different kernel; an odd K, for example, changes how every K step loads A.
     """
-    if min(problem.m, problem.n, problem.k) == 1:
-        return "1"
-    return "a" if is_aligned(problem) else "u"
-
-
-# When a class was never measured for a config, borrow the closest one.
-_FALLBACK = {"a": ("u", "1"), "u": ("a", "1"), "1": ("u", "a")}
+    return "".join(_size_class(v) for v in (problem.m, problem.n, problem.k))
 
 
 def param_key(config: KernelConfig, problem: Problem | None, spec: ModelSpec) -> str:
@@ -134,11 +133,17 @@ class DietCodePredictor:
         key = param_key(config, problem, self.spec)
         entry = self.params.get(key)
         if entry is None and self.spec.alignment:
-            # This alignment class was never measured: reuse the closest one unadjusted.
-            for other in _FALLBACK[key.rsplit("|", 1)[1]]:
-                entry = self.params.get(f"{config_key(config)}|{other}")
-                if entry is not None:
-                    break
+            # This alignment pattern was never measured: reuse the closest measured one
+            # (fewest differing letters, K first since it changes every load), unadjusted.
+            wanted = key.rsplit("|", 1)[1]
+            prefix = config_key(config) + "|"
+            measured = sorted(k[len(prefix):] for k in self.params if k.startswith(prefix))
+
+            def distance(other: str) -> tuple[int, int]:
+                return (sum(a != b for a, b in zip(wanted, other)), other[2] != wanted[2])
+
+            if measured:
+                entry = self.params[prefix + min(measured, key=distance)]
         if entry is None:
             raise KeyError(f"config {config_key(config)} was never measured; it has no parameters")
         return entry
