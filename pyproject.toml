@@ -12,6 +12,8 @@ dependencies = []
 [project.optional-dependencies]
 # Install a hardware-appropriate PyTorch wheel first; use its matching Triton.
 torch = ["torch>=2.5,<3"]
+# Plots for scripts/eval_predictor.py analyze.
+plot = ["matplotlib>=3.8"]
 
 [project.scripts]
 dietcode-bench = "dietcode.benchmark:main"
