@@ -91,4 +91,12 @@ summary's `validated_configs` entries as `KernelConfig(**settings)` with
 `make_candidates` for an expanded dispatch test. Use a separate output path
 for repeated measurements. The expanded sweep still needs to run on A100.
 
+## PyTorch smoke test on Tesla T4
+
+If the server assigns a Tesla T4, activate a CUDA-enabled PyTorch environment
+and run `python scripts/run_t4_smoke.py`. It runs FP16 PyTorch eager on the same
+training shapes and saves `results/gpu/t4-eager.json`. The T4 has compute
+capability 7.5, and the custom Triton kernel requires 8.0 or newer. Keep the T4
+baseline separate from the A100 candidate validation and timing results.
+
 Implementation reference: [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html).

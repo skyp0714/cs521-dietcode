@@ -17,17 +17,19 @@ from dietcode.workloads import load_workloads  # noqa: E402
 
 def measure(args):
     import torch
-    import triton
-
-    from dietcode.measure import make_inputs, measure_config
-    from dietcode.search_space import device_limits
 
     if not torch.cuda.is_available() or torch.version.hip is not None:
         raise RuntimeError("an NVIDIA A100 with CUDA is required")
     device = torch.device("cuda", torch.cuda.current_device())
     gpu = torch.cuda.get_device_name(device)
     if "A100" not in gpu:
-        raise RuntimeError(f"expected an A100 or A100 MIG device, found {gpu}")
+        hint = ". For a T4 baseline, run python scripts/run_t4_smoke.py" if gpu.endswith(" T4") else ""
+        raise RuntimeError(f"expected an A100 or A100 MIG device, found {gpu}{hint}")
+
+    import triton
+
+    from dietcode.measure import make_inputs, measure_config
+    from dietcode.search_space import device_limits
 
     torch.manual_seed(args.seed)
     torch.set_float32_matmul_precision("highest")
