@@ -44,7 +44,7 @@ class MeasureTests(unittest.TestCase):
         torch = self.torch
         problem = Problem("gemm", 16, 16, 16, dtype="float16")
         inputs = make_inputs(torch, problem, torch.device("cuda"))
-        config = KernelConfig(128, 128, 32, 4, 2)
+        config = KernelConfig(block_k=128)
         self.assertFalse(kernel_accepts(config))
         record = measure_config(torch, config, problem, inputs)
         self.assertFalse(record["ok"])

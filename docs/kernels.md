@@ -41,8 +41,9 @@ torch.testing.assert_close(c, a @ b, rtol=1e-2, atol=1e-2)
 
 Default configurations are `(block_m, block_n, block_k, warps, stages)`:
 `(32,32,32,4,2)`, `(32,64,32,4,2)`, `(64,32,32,4,2)`, `(64,64,32,4,3)`.
-Custom `KernelConfig` sequences may use tile sizes 16/32/64, warps 4/8, and
-stages 2/3/4. These are initial configurations, not performance-tuned winners.
+Custom `KernelConfig` sequences may use M/N tiles of 16/32/64/128/256, K tiles
+of 16/32/64, warps of 2/4/8, and stages of 2/3/4/5. Generate candidates using
+the target GPU's limits and run the validation sweep before using them in dispatch.
 GPU compilation is lazy; warm each candidate before measuring steady-state time.
 
 ## Validation on the GPU server
@@ -63,7 +64,31 @@ dispatch and unsupported-layout fallback. Frozen unseen shapes are excluded
 from kernel development tests.
 
 The four default candidates passed the train and edge-case correctness tests on H100 NVL.
-The benchmark now supports predictor-backed Python dispatch. Validating expanded
-configurations and integrating selection into TorchInductor remain open.
+The initial A100 kernel run also passed all six test methods. The benchmark
+supports predictor-backed Python dispatch for the defaults.
+
+## Expanded candidate validation on A100
+
+Activate the existing A100 environment and run from the repository root:
+
+```bash
+python scripts/validate_a100_kernels.py --limit 8 --repeats 3 \
+  --output results/tuning/a100-kernels-smoke.jsonl
+python scripts/validate_a100_kernels.py --output results/tuning/a100-kernels.jsonl
+```
+
+The script requires an A100 or A100 MIG device and queries its resource limits.
+Both runs include all four defaults and use only the `train` shapes in
+`configs/workloads.json`. The full sweep also measures every config kept by
+the hardware-based search policy. Each pair is checked against the FP32 PyTorch
+reference rounded to FP16 before timing. The JSONL records failures, both timing
+metrics, and compiled resource data when available. The companion summary lists
+configs that passed on every training shape and compares the fastest of the
+four defaults with the fastest validated config per shape.
+
+Share both files and the GPU/driver/version details with the team. Use the
+summary's `validated_configs` entries as `KernelConfig(**settings)` with
+`make_candidates` for an expanded dispatch test. Use a separate output path
+for repeated measurements. The expanded sweep still needs to run on A100.
 
 Implementation reference: [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html).

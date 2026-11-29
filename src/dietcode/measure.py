@@ -157,16 +157,23 @@ def measure_config(torch, config: KernelConfig, problem: Problem, inputs, *,
     record["compiled"] = bool(new)
     record.update(_RESOURCES.get(key, {"n_regs": None, "n_spills": None, "shared_bytes": None}))
 
-    max_err = (out.float() - reference).abs().max().item()
-    tolerance = 1e-2 * math.sqrt(problem.k) + 1e-2 * reference.abs().max().item()
-    record["max_abs_err"] = max_err
-    record["correct"] = bool(math.isfinite(max_err) and max_err <= tolerance)
+    try:
+        torch.testing.assert_close(out, reference.to(a.dtype), rtol=1e-2, atol=1e-2)
+    except AssertionError as exc:
+        record.update(ok=False, correct=False, error_type="IncorrectResult", error=str(exc)[:500])
+        return record
+    record["max_abs_err"] = (out.float() - reference).abs().max().item()
+    record["correct"] = True
 
-    call_ms = measure_latency(torch, launch, a, b, warmup, repeats)
-    record["call_us"] = [t * 1000 for t in call_ms]
-    record["call_us_median"] = statistics.median(record["call_us"])
-    record["kernel_us"] = graph_latency_us(
-        torch, lambda: launch(a, b), record["call_us_median"], repeats)
-    record["kernel_us_median"] = statistics.median(record["kernel_us"])
-    record["ok"] = record["correct"]
+    try:
+        call_ms = measure_latency(torch, launch, a, b, warmup, repeats)
+        record["call_us"] = [t * 1000 for t in call_ms]
+        record["call_us_median"] = statistics.median(record["call_us"])
+        record["kernel_us"] = graph_latency_us(
+            torch, lambda: launch(a, b), record["call_us_median"], repeats)
+        record["kernel_us_median"] = statistics.median(record["kernel_us"])
+    except Exception as exc:  # e.g. CUDA-graph capture failed after a correct launch
+        record.update(ok=False, error_type=type(exc).__name__, error=str(exc)[:500])
+        return record
+    record["ok"] = True
     return record

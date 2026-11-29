@@ -38,7 +38,8 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 - [x] **Person 2:** collect train-shape candidate timings with `measure.py` and fit the shared predictor.
 - [x] **Person 3:** load the fitted predictor in the benchmark, dispatch to measured candidates,
   and verify the selected GEMM/BMM kernels on H100. [Figure](docs/figures/h100-dispatch.png)
-- [ ] **Person 1:** lift configuration limits and validate the expanded candidate set on H100.
+- [x] **Person 1:** enable the expanded search space through the Triton candidate factory.
+- [ ] **Person 1:** [validate and time the expanded candidate set on A100](docs/kernels.md#expanded-candidate-validation-on-a100).
 - [ ] **Person 2:** simulate joint and per-shape tuning on the measured table, then time both tuners and export a shortlist.
 - [ ] **Person 3:** integrate kernel selection with TorchInductor and verify the
   selected team kernels actually execute in compiled graphs.

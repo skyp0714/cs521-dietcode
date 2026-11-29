@@ -18,7 +18,7 @@ must be finite and nonnegative. Keep one trained model per target environment.
 
 - [x] Person 1: expose initial GEMM/BMM candidates through `supports` and `launch`
   using `dietcode.kernels.make_candidates()`; see [supported inputs](kernels.md).
-- [ ] Person 1: validate all candidates on H100 (GPU tests provided).
+- [ ] Person 1: validate expanded candidates on A100 using [the kernel sweep](kernels.md#expanded-candidate-validation-on-a100).
 - [ ] Person 2: train the predictor on candidate timings from train shapes; freeze it before unseen evaluation.
 - [ ] Person 3: connect both to `dispatch.py`, then benchmark the dispatched method in `benchmark.py`.
 - [ ] Person 3: add TorchInductor integration after Python dispatch works.
