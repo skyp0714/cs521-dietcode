@@ -11,7 +11,21 @@ import statistics
 import sys
 import time
 
+from .cost_model import DietCodePredictor
+from .dispatch import RuntimeDispatcher
+from .kernels import make_candidates
 from .workloads import load_workloads
+
+
+def load_dispatcher(model_path, gpu_name):
+    predictor = DietCodePredictor.load(model_path)
+    trained_gpu = predictor.metadata.get("gpu")
+    if trained_gpu and trained_gpu != gpu_name:
+        raise ValueError(f"model was trained on {trained_gpu}, benchmark is running on {gpu_name}")
+    candidates = [c for c in make_candidates() if predictor.knows(c.config)]
+    if not candidates:
+        raise ValueError("model contains no measured configurations among the default Triton candidates")
+    return RuntimeDispatcher(candidates, predictor)
 
 
 def make_backend(torch, name, op):
@@ -81,13 +95,20 @@ def run(args, workloads):
         "gpu_capability": torch.cuda.get_device_capability(device) if device.type == "cuda" else None,
         "backend": args.backend, "dtype": args.dtype, "seed": args.seed,
         "warmup": args.warmup, "repeats": args.repeats, "cpu_threads": args.cpu_threads,
-        "dynamic": args.backend != "eager", "tf32": False,
+        "dynamic": args.backend in {"inductor", "inductor-max-autotune"}, "tf32": False,
         "latency_metric": "cuda_event_elapsed" if device.type == "cuda" else "cpu_wall_time",
         "cache_state": "uncontrolled; use fresh processes and separate compiler cache dirs for cold experiments",
         "first_call_note": "includes execution and any compilation/autotuning; not isolated tuning time",
     }
     # Reuse each compiled callable across shapes: dynamic-shape behavior matters.
     functions = {}
+    dispatcher = None
+    if args.backend == "dietcode":
+        start = time.perf_counter()
+        dispatcher = load_dispatcher(args.model, metadata["gpu"])
+        metadata["dispatcher_setup_ms"] = (time.perf_counter() - start) * 1000
+        functions.update(gemm=dispatcher, bmm=dispatcher)
+        metadata.update(model_file=args.model.name, candidate_names=[c.name for c in dispatcher.candidates])
     rows = []
     with torch.inference_mode():
         for workload in workloads:
@@ -113,7 +134,14 @@ def run(args, workloads):
             torch.testing.assert_close(actual, reference, rtol=tolerance, atol=tolerance)
             timings = measure_latency(torch, function, a, b, args.warmup, args.repeats)
             median_ms = statistics.median(timings)
+            selection = {}
+            if dispatcher is not None:
+                # Read the cached choice after timing, including fallback for unsupported layouts.
+                candidate = dispatcher.select(problem, str(a.device), a.stride(), b.stride())
+                selection["selected_kernel"] = candidate.name if candidate else "torch.matmul"
+                selection["fallback"] = candidate is None
             rows.append({
+                **selection,
                 "name": workload.name, "split": workload.split, **asdict(problem),
                 "setup_ms": setup_ms, "first_call_ms": first_call_ms,
                 "latency_median_ms": median_ms, "latency_min_ms": min(timings),
@@ -127,7 +155,8 @@ def run(args, workloads):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workloads", type=Path, default=Path("configs/workloads.json"))
-    parser.add_argument("--backend", choices=["eager", "inductor", "inductor-max-autotune"], default="eager")
+    parser.add_argument("--backend", choices=["eager", "inductor", "inductor-max-autotune", "dietcode"], default="eager")
+    parser.add_argument("--model", type=Path, help="fitted predictor JSON for the dietcode backend")
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
     parser.add_argument("--dtype", choices=["float32", "float16", "bfloat16"], default="float32")
     parser.add_argument("--split", choices=["all", "train", "unseen"], default="all")
@@ -138,6 +167,10 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dry-run", action="store_true", help="validate/list workloads without PyTorch")
     args = parser.parse_args(argv)
+    if args.backend == "dietcode" and (args.model is None or args.device != "cuda" or args.dtype != "float16"):
+        parser.error("dietcode requires --model PATH --device cuda --dtype float16")
+    if args.backend != "dietcode" and args.model is not None:
+        parser.error("--model requires --backend dietcode")
     if args.warmup < 0 or args.repeats < 2 or args.cpu_threads < 1:
         parser.error("warmup must be >= 0, repeats >= 2 and cpu-threads >= 1")
     try:

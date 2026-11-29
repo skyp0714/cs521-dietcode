@@ -7,9 +7,8 @@ ideas to dynamic GEMM/BMM in PyTorch/TorchInductor.
 
 - **Input:** matrices `A`, `B` with varying shapes; benchmark shapes and dtype.
 - **Output:** `C = A @ B`; JSON results with correctness, latency, and environment.
-- **Current status:** three PyTorch baselines validated on H100; dispatcher scaffold
-  ready. Initial FP16 Triton GEMM/BMM candidates support irregular shapes; GPU
-  validation is pending. Shared model, joint tuning, and Inductor integration are pending.
+- **Current status:** the H100 benchmark runs three PyTorch baselines and the shared predictor
+  with the four default Triton kernels. [H100 dispatch measurements](docs/figures/h100-dispatch.csv)
 
 ## Files and data flow
 
@@ -35,16 +34,22 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 
 - [x] **Person 1:** implement initial Triton GEMM/BMM candidates with irregular-shape
   support through `contracts.py`. See [kernel usage and scope](docs/kernels.md).
-- [ ] **Person 1:** run all candidate correctness tests on H100; GPU validation
-  is required before treating the Week 1–2 deliverables as validated.
-- [ ] **Person 2:** collect train-shape candidate timings through an extended
-  `benchmark.py`; use them to build the shared predictor and joint tuner.
-- [ ] **Person 3:** connect those candidates and the predictor to `dispatch.py`,
-  then add the dispatched method to `benchmark.py` alongside existing baselines.
+- [x] **Person 1:** validate the four default candidates on H100 train and edge shapes.
+- [x] **Person 2:** collect train-shape candidate timings with `measure.py` and fit the shared predictor.
+- [x] **Person 3:** load the fitted predictor in the benchmark, dispatch to measured candidates,
+  and verify the selected GEMM/BMM kernels on H100. [Figure](docs/figures/h100-dispatch.png)
+- [ ] **Person 1:** lift configuration limits and validate the expanded candidate set on H100.
+- [ ] **Person 2:** simulate joint and per-shape tuning on the measured table, then time both tuners and export a shortlist.
 - [ ] **Person 3:** integrate kernel selection with TorchInductor and verify the
   selected team kernels actually execute in compiled graphs.
 - [ ] **Team:** expand `workloads.json`; compare tuning cost and latency against
   the baselines and a per-shape Triton tuner on frozen unseen shapes, then report results.
+
+To run the frozen H100 model on the three unseen shapes:
+
+```bash
+.venv-gpu/bin/python -m dietcode --backend dietcode --model docs/figures/h100-dispatch-model.json --device cuda --dtype float16 --split unseen --output results/gpu/dispatch.json
+```
 
 [GPU setup / running](docs/gpu-setup.md) · [Interface details](docs/interfaces.md) ·
 [Evaluation plan](docs/evaluation.md) · [Week 1–2 kernels](docs/kernels.md) ·

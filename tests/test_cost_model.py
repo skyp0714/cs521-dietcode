@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from dietcode.benchmark import load_dispatcher
 from dietcode.contracts import KernelConfig, Problem
 from dietcode.cost_model import (
     DietCodePredictor, ModelSpec, Sample, blocks_per_sm, config_key, fit, leave_one_shape_out,
@@ -61,6 +62,19 @@ class ShapeTermTests(unittest.TestCase):
 
 
 class FitTests(unittest.TestCase):
+    def test_dispatch_loads_only_measured_default_candidates_for_target_gpu(self):
+        model = fit(synthetic(0.6, [(3, .5), (1, 2), (.5, .25)]), LIMITS,
+                    metadata={"gpu": "test GPU"})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.json"
+            model.save(path)
+            dispatcher = load_dispatcher(path, "test GPU")
+            self.assertEqual([c.config for c in dispatcher.candidates], [CONFIGS[0]])
+            self.assertEqual(dispatcher.predictor.predict_us(SHAPES[0], CONFIGS[0]),
+                             model.predict_us(SHAPES[0], CONFIGS[0]))
+            with self.assertRaisesRegex(ValueError, "trained on"):
+                load_dispatcher(path, "other GPU")
+
     def test_recovers_synthetic_parameters(self):
         truth = [(3.0, 0.5), (1.0, 2.0), (0.5, 0.25)]
         model = fit(synthetic(0.6, truth), LIMITS)

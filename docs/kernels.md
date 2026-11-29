@@ -62,9 +62,8 @@ rounded to FP16, and check inputs remain unchanged. They also exercise real
 dispatch and unsupported-layout fallback. Frozen unseen shapes are excluded
 from kernel development tests.
 
-GPU tests skip when dependencies or a supported GPU are absent. A skipped run
-does not validate GPU compilation or numerical correctness. H100 validation and
-performance measurements remain required; no kernel speedup is claimed yet.
-Benchmark backend/model wiring and Inductor integration remain Person 3's work.
+The four default candidates passed the train and edge-case correctness tests on H100 NVL.
+The benchmark now supports predictor-backed Python dispatch. Validating expanded
+configurations and integrating selection into TorchInductor remain open.
 
 Implementation reference: [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html).

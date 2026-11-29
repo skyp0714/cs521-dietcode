@@ -1,0 +1,68 @@
+{
+ "kappa": 0.95,
+ "limits": {
+  "max_regs_per_sm": 65536,
+  "max_shared_mem": 232448,
+  "max_shared_mem_per_sm": 233472,
+  "max_threads_per_block": 1024,
+  "max_threads_per_sm": 2048,
+  "num_sms": 132
+ },
+ "metadata": {
+  "gpu": "NVIDIA H100 NVL",
+  "latency": "kernel",
+  "split": "train",
+  "torch": "2.5.1+cu124",
+  "train_rmse_log": 0.006776937686026581,
+  "train_samples": 20
+ },
+ "params": {
+  "bm32_bn32_bk32_w4_s2|aaa": {
+   "alpha": 4.100468141626166,
+   "beta": 0.5706400799632524,
+   "blocks_per_sm": 10
+  },
+  "bm32_bn32_bk32_w4_s2|uuu": {
+   "alpha": 4.8474756080043235,
+   "beta": 1.6703323036997506,
+   "blocks_per_sm": 7
+  },
+  "bm32_bn64_bk32_w4_s2|aaa": {
+   "alpha": 5.866070689458956,
+   "beta": 0.9805067142503138,
+   "blocks_per_sm": 9
+  },
+  "bm32_bn64_bk32_w4_s2|uuu": {
+   "alpha": 0.8923965436156424,
+   "beta": 4.8492471977908,
+   "blocks_per_sm": 5
+  },
+  "bm64_bn32_bk32_w4_s2|aaa": {
+   "alpha": 6.046584435466644,
+   "beta": 1.0200658637076938,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn32_bk32_w4_s2|uuu": {
+   "alpha": 5.187728796755118,
+   "beta": 2.671563916148687,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn64_bk32_w4_s3|aaa": {
+   "alpha": 9.433859970304196,
+   "beta": 0.7559730345664898,
+   "blocks_per_sm": 8
+  },
+  "bm64_bn64_bk32_w4_s3|uuu": {
+   "alpha": 0.2335735025905589,
+   "beta": 6.7293937528325705,
+   "blocks_per_sm": 3
+  }
+ },
+ "schema_version": 1,
+ "spec": {
+  "alignment": true,
+  "occupancy": true,
+  "padding": true,
+  "tile_overhead": true
+ }
+}
