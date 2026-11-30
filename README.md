@@ -26,6 +26,7 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 | [search_space.py](src/dietcode/search_space.py) | GPU limits → shape-generic kernel configs (730 on H100, 712 on A100). |
 | [measure.py](src/dietcode/measure.py) | Config + problem → correctness, compile time, registers/shared memory, kernel-only latency. |
 | [cost_model.py](src/dietcode/cost_model.py) | Measurements → fitted `DietCodePredictor` (`predict_us`). See [cost model](docs/cost-model.md). |
+| [tuning.py](src/dietcode/tuning.py) | Joint tuner, per-shape baseline and kernel-set selection → model JSON with `kernel_set`. See [joint tuner](docs/tuning.md). |
 | [dispatch.py](src/dietcode/dispatch.py) | Tensors + candidates + predictor → selected kernel → result tensor. Currently falls back to PyTorch without candidates. |
 | [eval_predictor.py](scripts/eval_predictor.py) | Measure train/test shapes → fit → regret table and plots. See [experiments](docs/experiments.md). |
 | [run_gpu_baselines.sh](scripts/run_gpu_baselines.sh) | Runs all three GPU baselines and saves results plus environment records. |
@@ -54,6 +55,7 @@ To run the frozen H100 model on the three unseen shapes:
 
 [GPU setup / running](docs/gpu-setup.md) · [Interface details](docs/interfaces.md) ·
 [Evaluation plan](docs/evaluation.md) · [Week 1–2 kernels](docs/kernels.md) ·
-[Cost model](docs/cost-model.md) · [Cost-model experiments](docs/experiments.md)
+[Cost model](docs/cost-model.md) · [Cost-model experiments](docs/experiments.md) ·
+[Joint tuner](docs/tuning.md)
 
 AI assistance: OpenAI Codex helped create the initial scaffold, tests, and documentation.

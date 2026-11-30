@@ -117,7 +117,7 @@ shape-generic part (our `f_MK`). Everything else is computed from the shape.
 | Padding `f_pad` | One ratio of padded to real program size | Built into the counts: padded tiles in M, N and padded K steps | Equivalent when `α_M = 0` (latency ∝ padded FLOPs). With `α_M`, K padding only scales the per-step term. |
 | Alignment | Not modelled (TVM uses local padding) | Separate `(α, β)` per alignment pattern of m, n, k (each `1`, multiple of 16, or other) | Triton compiles a different variant per pattern: an unaligned K changes every load, and unaligned variants use up to 2.5× the registers, so the same config behaves like a different kernel. |
 | Spilling configs | — | Configs whose compiled kernel spills registers on a train shape are left out of the candidates (`eval_predictor.py`; `--keep-spilling` keeps them) | They are slow (up to about 1 ms for a small BMM) and badly predicted, and were never the best config. |
-| Training | Online, during evolutionary search; XGBoost and `k` updated as measurements arrive | Offline batch fit: closed-form weighted least squares per config (relative error ≈ log error), grid search over κ ∈ {0, 0.05, …, 1} | Pure Python, no numpy, deterministic, and fast (seconds). The joint tuner (measure, refit, repeat) is not built yet. |
+| Training | Online, during evolutionary search; XGBoost and `k` updated as measurements arrive | Batch fit (closed-form weighted least squares per config, grid search over κ), refitted after every round of the joint tuner ([tuning.md](tuning.md)) | Pure Python, no numpy, deterministic, and fast (under a second per refit). |
 | What is measured | Program runtime from TVM's measurer | Kernel-only time: CUDA-graph replay, launch overhead removed | Fitting on per-call time (with the ~50 µs Python/WSL launch gap on the laptop) dropped Spearman from 0.92 to 0.24. |
 | Runtime dispatch | Decision tree over shapes, exported as C | `argmin predict_us` over the candidates, cached per shape by `RuntimeDispatcher` | Prediction is pure Python and cheap; Person 3 owns dispatch. A decision tree remains an option. |
 | Micro-kernel boundary handling | Local padding: checks only at load and store, none in compute | Person 1's kernel masks loads on every K step and masks stores | Masks are inside the kernel, so their cost is part of what `α_M, β_M` learn. |
@@ -155,6 +155,5 @@ Regret = latency of the picked config / best measured latency (over all configs)
 ## Not yet implemented from the paper
 
 - **Feature-based `f_MK` (Stage B):** predicting configs that were never measured.
-- **Joint tuner:** measure, refit, and choose the next measurements, with all shapes
-  sharing one model (§3.3). The current fit uses an exhaustive table.
+- ~~Joint tuner~~: done, see [tuning.md](tuning.md).
 - **Decision-tree dispatch** (§4.3).
