@@ -15,7 +15,7 @@ into one measured GEMM/BMM implementation.
 - [x] Connect one GEMM candidate to dispatch and correctness/timing checks.
 - [x] Add the predictor, irregular shapes, and BMM.
 - [x] Add joint tuning and a per-shape tuner over the same candidates.
-- [ ] Integrate selection with TorchInductor and verify actual kernel execution.
+- [x] Integrate selection with TorchInductor at one BERT query projection and verify its GPU launches. [H100 results](inductor.md)
 - [x] Freeze the operator test shapes and compare the two tuners on H100. [Results](figures/h100-joint-tuning/)
 - [ ] Complete the model-level comparison and final report.
 

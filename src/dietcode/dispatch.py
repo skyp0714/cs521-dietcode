@@ -3,7 +3,9 @@
 import math
 from typing import Any, Iterable
 
-from .contracts import KernelCandidate, Predictor, Problem
+from .contracts import KernelCandidate, KernelConfig, Predictor, Problem
+from .cost_model import DietCodePredictor
+from .kernels import make_candidates
 
 
 class RuntimeDispatcher:
@@ -24,6 +26,21 @@ class RuntimeDispatcher:
 
     def clear_cache(self) -> None:
         self._cache.clear()
+
+    @classmethod
+    def from_predictor(cls, predictor: DietCodePredictor, gpu_name: str):
+        trained_gpu = predictor.metadata.get("gpu")
+        if trained_gpu and trained_gpu != gpu_name:
+            raise ValueError(f"model was trained on {trained_gpu}, running on {gpu_name}")
+        if "kernel_set" in predictor.metadata:
+            candidates = make_candidates(KernelConfig(**c) for c in predictor.metadata["kernel_set"])
+            if any(not predictor.knows(c.config) for c in candidates):
+                raise ValueError("frozen shortlist contains a configuration unknown to the predictor")
+        else:
+            candidates = [c for c in make_candidates() if predictor.knows(c.config)]
+        if not candidates:
+            raise ValueError("model contains no eligible measured configurations")
+        return cls(candidates, predictor)
 
     def select(self, problem: Problem, device: str, a_strides: tuple[int, ...],
                b_strides: tuple[int, ...]) -> KernelCandidate | None:

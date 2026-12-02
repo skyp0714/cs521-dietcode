@@ -21,7 +21,7 @@ must be finite and nonnegative. Keep one trained model per target environment.
 - [x] Person 1: validate the four defaults and the 32-candidate H100 experiment pool.
 - [x] Person 2: train the predictor on candidate timings from train shapes; freeze it before unseen evaluation.
 - [x] Person 3: connect both to `dispatch.py`, then benchmark the dispatched method in `benchmark.py`.
-- [ ] Person 3: add TorchInductor integration after Python dispatch works.
+- [x] Person 3: register the dispatcher as a custom matrix multiplication and check the compiled BERT layer on H100. [Results](inductor.md)
 
 Currently dispatch uses registration order without a predictor and PyTorch when
 no candidate supports the input. Clear its cache after updating the model.

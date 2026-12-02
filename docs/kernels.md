@@ -41,8 +41,7 @@ torch.testing.assert_close(c, a @ b, rtol=1e-2, atol=1e-2)
 
 Default configurations are `(block_m, block_n, block_k, warps, stages)`:
 `(32,32,32,4,2)`, `(32,64,32,4,2)`, `(64,32,32,4,2)`, `(64,64,32,4,3)`.
-Custom `KernelConfig` sequences may use tile sizes 16/32/64, warps 4/8, and
-stages 2/3/4. These are initial configurations, not performance-tuned winners.
+Custom configurations use the tile sizes, warp counts and stages in [the shared search space](../src/dietcode/search_space.py).
 GPU compilation is lazy; warm each candidate before measuring steady-state time.
 
 ## Validation on the GPU server
@@ -63,7 +62,6 @@ dispatch and unsupported-layout fallback. Frozen unseen shapes are excluded
 from kernel development tests.
 
 The four default candidates passed the train and edge-case correctness tests on H100 NVL.
-The benchmark now supports predictor-backed Python dispatch. Validating expanded
-configurations and integrating selection into TorchInductor remain open.
+The [H100 sweep](figures/h100-joint-tuning/) tested 32 configurations. The [compiled BERT layer](inductor.md) reuses a frozen H100 shortlist.
 
 Implementation reference: [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html).

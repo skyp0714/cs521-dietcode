@@ -4,6 +4,7 @@ from functools import partial
 from typing import Iterable
 
 from ..contracts import KernelCandidate, KernelConfig, Problem
+from ..search_space import DEFAULT_CHOICES
 
 
 # Deliberately small initial search space, reused across all shapes and both ops.
@@ -17,11 +18,9 @@ DEFAULT_CONFIGS = (
 
 
 def _validate_config(config: KernelConfig) -> None:
-    if any(v not in (16, 32, 64) for v in
-           (config.block_m, config.block_n, config.block_k)):
-        raise ValueError("initial Triton tiles must be 16, 32, or 64")
-    if config.num_warps not in (4, 8) or config.num_stages not in (2, 3, 4):
-        raise ValueError("initial Triton kernels require 4/8 warps and 2/3/4 stages")
+    for field, choices in DEFAULT_CHOICES.items():
+        if getattr(config, field) not in choices:
+            raise ValueError(f"{field} must be one of {choices}")
 
 
 def _row_major(shape: tuple[int, ...], strides: tuple[int, ...]) -> bool:
@@ -81,6 +80,8 @@ def make_candidates(configs: Iterable[KernelConfig] = DEFAULT_CONFIGS) -> tuple[
 
     Each candidate supports both GEMM and BMM. Unsupported inputs are rejected
     by direct launch, or handled by RuntimeDispatcher's existing fallback.
+    For custom configs, use the device's search space and validate on the GPU
+    before adding candidates to a dispatcher.
     """
     candidates = []
     names = set()

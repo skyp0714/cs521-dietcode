@@ -1,0 +1,469 @@
+{
+ "kappa": 0.9,
+ "limits": {
+  "max_regs_per_sm": 65536,
+  "max_shared_mem": 232448,
+  "max_shared_mem_per_sm": 233472,
+  "max_threads_per_block": 1024,
+  "max_threads_per_sm": 2048,
+  "num_sms": 132
+ },
+ "metadata": {
+  "gpu": "NVIDIA H100 NVL",
+  "kernel_set": [
+   {
+    "block_k": 32,
+    "block_m": 64,
+    "block_n": 64,
+    "num_stages": 3,
+    "num_warps": 4
+   },
+   {
+    "block_k": 32,
+    "block_m": 64,
+    "block_n": 32,
+    "num_stages": 5,
+    "num_warps": 4
+   },
+   {
+    "block_k": 32,
+    "block_m": 64,
+    "block_n": 16,
+    "num_stages": 2,
+    "num_warps": 4
+   },
+   {
+    "block_k": 16,
+    "block_m": 128,
+    "block_n": 32,
+    "num_stages": 4,
+    "num_warps": 4
+   },
+   {
+    "block_k": 32,
+    "block_m": 64,
+    "block_n": 64,
+    "num_stages": 5,
+    "num_warps": 4
+   },
+   {
+    "block_k": 16,
+    "block_m": 16,
+    "block_n": 64,
+    "num_stages": 3,
+    "num_warps": 2
+   }
+  ],
+  "train_rmse_log": 0.12388936719827658,
+  "train_samples": 272
+ },
+ "params": {
+  "bm128_bn32_bk16_w4_s4|aaa": {
+   "alpha": 3.778787500096502,
+   "beta": 0.6446501822209765,
+   "blocks_per_sm": 8
+  },
+  "bm128_bn32_bk16_w4_s4|uau": {
+   "alpha": 3.097560138752066,
+   "beta": 0.8333199036618056,
+   "blocks_per_sm": 4
+  },
+  "bm128_bn32_bk16_w4_s4|uua": {
+   "alpha": 0.0,
+   "beta": 2.035310595865613,
+   "blocks_per_sm": 7
+  },
+  "bm128_bn64_bk32_w4_s2|aaa": {
+   "alpha": 4.131737794711059,
+   "beta": 0.7196111840586545,
+   "blocks_per_sm": 4
+  },
+  "bm128_bn64_bk32_w4_s2|uau": {
+   "alpha": 0.0,
+   "beta": 4.501919752607742,
+   "blocks_per_sm": 2
+  },
+  "bm128_bn64_bk32_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 4.586757790880667,
+   "blocks_per_sm": 3
+  },
+  "bm16_bn128_bk16_w8_s2|aaa": {
+   "alpha": 0.0,
+   "beta": 0.8540329920806123,
+   "blocks_per_sm": 6
+  },
+  "bm16_bn128_bk16_w8_s2|uau": {
+   "alpha": 2.919453483385343,
+   "beta": 0.7639465310300384,
+   "blocks_per_sm": 6
+  },
+  "bm16_bn128_bk16_w8_s2|uua": {
+   "alpha": 0.0,
+   "beta": 1.1423566689093907,
+   "blocks_per_sm": 4
+  },
+  "bm16_bn128_bk64_w4_s4|aaa": {
+   "alpha": 3.0498175391778855,
+   "beta": 0.6942711875848213,
+   "blocks_per_sm": 4
+  },
+  "bm16_bn128_bk64_w4_s4|uua": {
+   "alpha": 0.0,
+   "beta": 6.264937938801173,
+   "blocks_per_sm": 4
+  },
+  "bm16_bn128_bk64_w4_s5|aaa": {
+   "alpha": 2.6834202137174623,
+   "beta": 0.5928282728543267,
+   "blocks_per_sm": 3
+  },
+  "bm16_bn128_bk64_w4_s5|uau": {
+   "alpha": 2.698662419479888,
+   "beta": 0.8694429424089594,
+   "blocks_per_sm": 3
+  },
+  "bm16_bn128_bk64_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 6.249683608776886,
+   "blocks_per_sm": 4
+  },
+  "bm16_bn16_bk16_w2_s2|aaa": {
+   "alpha": 0.0,
+   "beta": 1.1073483937050128,
+   "blocks_per_sm": 25
+  },
+  "bm16_bn16_bk16_w2_s2|uau": {
+   "alpha": 0.0,
+   "beta": 4.151253253221512,
+   "blocks_per_sm": 32
+  },
+  "bm16_bn16_bk16_w2_s2|uua": {
+   "alpha": 0.0,
+   "beta": 3.0537066298226505,
+   "blocks_per_sm": 32
+  },
+  "bm16_bn16_bk32_w2_s2|aaa": {
+   "alpha": 0.0,
+   "beta": 1.0273001807632263,
+   "blocks_per_sm": 25
+  },
+  "bm16_bn16_bk32_w2_s2|uau": {
+   "alpha": 0.0,
+   "beta": 3.6225656304379985,
+   "blocks_per_sm": 16
+  },
+  "bm16_bn16_bk32_w2_s2|uua": {
+   "alpha": 0.0,
+   "beta": 3.9412500336766247,
+   "blocks_per_sm": 21
+  },
+  "bm16_bn256_bk32_w8_s5|aaa": {
+   "alpha": 0.0,
+   "beta": 0.7907616235894019,
+   "blocks_per_sm": 3
+  },
+  "bm16_bn256_bk32_w8_s5|uau": {
+   "alpha": 0.0,
+   "beta": 4.793600128032267,
+   "blocks_per_sm": 3
+  },
+  "bm16_bn256_bk32_w8_s5|uua": {
+   "alpha": 0.0,
+   "beta": 2.6772787673743785,
+   "blocks_per_sm": 2
+  },
+  "bm16_bn64_bk16_w2_s3|aaa": {
+   "alpha": 2.912960261269099,
+   "beta": 0.4984837274412546,
+   "blocks_per_sm": 21
+  },
+  "bm16_bn64_bk16_w2_s3|uau": {
+   "alpha": 3.759647937097174,
+   "beta": 0.48865338750571113,
+   "blocks_per_sm": 16
+  },
+  "bm16_bn64_bk16_w2_s3|uua": {
+   "alpha": 0.0,
+   "beta": 2.018570795254124,
+   "blocks_per_sm": 16
+  },
+  "bm256_bn32_bk16_w8_s5|aaa": {
+   "alpha": 0.0,
+   "beta": 0.8340000963020489,
+   "blocks_per_sm": 4
+  },
+  "bm256_bn32_bk16_w8_s5|uau": {
+   "alpha": 1.9812100768710161,
+   "beta": 0.9907433406139424,
+   "blocks_per_sm": 2
+  },
+  "bm256_bn32_bk16_w8_s5|uua": {
+   "alpha": 0.0,
+   "beta": 1.7352758896076814,
+   "blocks_per_sm": 4
+  },
+  "bm32_bn128_bk32_w4_s5|aaa": {
+   "alpha": 2.7335041505199476,
+   "beta": 0.6054979019530469,
+   "blocks_per_sm": 5
+  },
+  "bm32_bn128_bk32_w4_s5|uau": {
+   "alpha": 0.0,
+   "beta": 4.123279890045524,
+   "blocks_per_sm": 5
+  },
+  "bm32_bn128_bk32_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 3.9269740975082956,
+   "blocks_per_sm": 5
+  },
+  "bm32_bn256_bk16_w4_s2|aaa": {
+   "alpha": 0.0,
+   "beta": 0.7102945575832145,
+   "blocks_per_sm": 4
+  },
+  "bm32_bn256_bk16_w4_s2|uau": {
+   "alpha": 3.7692286017539978,
+   "beta": 0.46623855334660835,
+   "blocks_per_sm": 4
+  },
+  "bm32_bn256_bk16_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 3.0687620270521054,
+   "blocks_per_sm": 3
+  },
+  "bm32_bn256_bk16_w4_s4|aaa": {
+   "alpha": 0.0,
+   "beta": 0.5892121338379623,
+   "blocks_per_sm": 4
+  },
+  "bm32_bn256_bk16_w4_s4|uau": {
+   "alpha": 0.0,
+   "beta": 3.5306400371094533,
+   "blocks_per_sm": 4
+  },
+  "bm32_bn256_bk16_w4_s4|uua": {
+   "alpha": 0.0,
+   "beta": 3.138210130855441,
+   "blocks_per_sm": 3
+  },
+  "bm32_bn32_bk16_w8_s4|aaa": {
+   "alpha": 0.0,
+   "beta": 0.7183157372218306,
+   "blocks_per_sm": 6
+  },
+  "bm32_bn32_bk16_w8_s4|uau": {
+   "alpha": 2.2222953974217146,
+   "beta": 1.1296877010533604,
+   "blocks_per_sm": 6
+  },
+  "bm32_bn32_bk16_w8_s4|uua": {
+   "alpha": 0.0,
+   "beta": 1.7673467254887023,
+   "blocks_per_sm": 8
+  },
+  "bm32_bn32_bk32_w2_s2|aaa": {
+   "alpha": 2.917359299695699,
+   "beta": 0.9553476683286437,
+   "blocks_per_sm": 18
+  },
+  "bm32_bn32_bk32_w2_s2|uau": {
+   "alpha": 2.996808948137229,
+   "beta": 1.8521755438011769,
+   "blocks_per_sm": 21
+  },
+  "bm32_bn32_bk32_w2_s2|uua": {
+   "alpha": 0.0,
+   "beta": 4.285542855642741,
+   "blocks_per_sm": 18
+  },
+  "bm32_bn32_bk32_w4_s2|aaa": {
+   "alpha": 1.7219863960986146,
+   "beta": 0.6365454986147676,
+   "blocks_per_sm": 10
+  },
+  "bm32_bn32_bk32_w4_s2|uau": {
+   "alpha": 1.357975301286061,
+   "beta": 2.171306983024578,
+   "blocks_per_sm": 12
+  },
+  "bm32_bn32_bk32_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 2.820911745746129,
+   "blocks_per_sm": 12
+  },
+  "bm32_bn64_bk32_w4_s2|aaa": {
+   "alpha": 2.314428831836904,
+   "beta": 0.9862677897525143,
+   "blocks_per_sm": 9
+  },
+  "bm32_bn64_bk32_w4_s2|uau": {
+   "alpha": 3.2392889425271063,
+   "beta": 0.658022137950719,
+   "blocks_per_sm": 5
+  },
+  "bm32_bn64_bk32_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 3.166844997019368,
+   "blocks_per_sm": 7
+  },
+  "bm64_bn128_bk16_w2_s5|aaa": {
+   "alpha": 4.478590761816641,
+   "beta": 0.3397689448803306,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn128_bk16_w2_s5|uau": {
+   "alpha": 0.0,
+   "beta": 3.9617867767810817,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn128_bk16_w2_s5|uua": {
+   "alpha": 0.0,
+   "beta": 4.854580697212535,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn16_bk16_w4_s4|aaa": {
+   "alpha": 0.0,
+   "beta": 0.8214960222949049,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk16_w4_s4|uau": {
+   "alpha": 1.785686551789094,
+   "beta": 1.765650876433299,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk16_w4_s4|uua": {
+   "alpha": 0.0,
+   "beta": 1.5043864885384897,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk16_w4_s5|aaa": {
+   "alpha": 4.9766791314826655,
+   "beta": 0.6152780139262638,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk16_w4_s5|uau": {
+   "alpha": 0.0,
+   "beta": 2.2933300165459514,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk16_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 1.638452835948847,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk32_w4_s2|aaa": {
+   "alpha": 0.0,
+   "beta": 1.2019753088185816,
+   "blocks_per_sm": 12
+  },
+  "bm64_bn16_bk32_w4_s2|uau": {
+   "alpha": 1.7329029660553708,
+   "beta": 0.9657037646938409,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn16_bk32_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 2.279100815033225,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn16_bk32_w4_s5|aaa": {
+   "alpha": 0.0,
+   "beta": 1.3292449759319422,
+   "blocks_per_sm": 8
+  },
+  "bm64_bn16_bk32_w4_s5|uau": {
+   "alpha": 0.0,
+   "beta": 2.816275982507344,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn16_bk32_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 2.4446911131070395,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn16_bk64_w8_s5|aaa": {
+   "alpha": 0.0,
+   "beta": 1.0298951663107538,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn16_bk64_w8_s5|uau": {
+   "alpha": 2.498065784433574,
+   "beta": 0.7318423944106988,
+   "blocks_per_sm": 2
+  },
+  "bm64_bn16_bk64_w8_s5|uua": {
+   "alpha": 0.0,
+   "beta": 4.474912558700038,
+   "blocks_per_sm": 5
+  },
+  "bm64_bn32_bk32_w4_s2|aaa": {
+   "alpha": 1.9982317823896623,
+   "beta": 0.8344168119929949,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn32_bk32_w4_s2|uau": {
+   "alpha": 0.0,
+   "beta": 3.7199732412894577,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn32_bk32_w4_s2|uua": {
+   "alpha": 0.0,
+   "beta": 2.9570463358110715,
+   "blocks_per_sm": 9
+  },
+  "bm64_bn32_bk32_w4_s5|aaa": {
+   "alpha": 4.814977114370509,
+   "beta": 0.3718903293749828,
+   "blocks_per_sm": 7
+  },
+  "bm64_bn32_bk32_w4_s5|uau": {
+   "alpha": 1.1922399511464192,
+   "beta": 2.41174807653975,
+   "blocks_per_sm": 10
+  },
+  "bm64_bn32_bk32_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 2.7861885826882875,
+   "blocks_per_sm": 9
+  },
+  "bm64_bn64_bk32_w4_s3|aaa": {
+   "alpha": 3.783470271507056,
+   "beta": 0.49115301967886527,
+   "blocks_per_sm": 8
+  },
+  "bm64_bn64_bk32_w4_s3|uau": {
+   "alpha": 2.436757251512503,
+   "beta": 1.0803657985153963,
+   "blocks_per_sm": 3
+  },
+  "bm64_bn64_bk32_w4_s3|uua": {
+   "alpha": 0.0,
+   "beta": 2.9022543441535813,
+   "blocks_per_sm": 4
+  },
+  "bm64_bn64_bk32_w4_s5|aaa": {
+   "alpha": 2.7101477022920193,
+   "beta": 0.41763096270359545,
+   "blocks_per_sm": 5
+  },
+  "bm64_bn64_bk32_w4_s5|uau": {
+   "alpha": 2.5653538561805664,
+   "beta": 1.080556896278678,
+   "blocks_per_sm": 3
+  },
+  "bm64_bn64_bk32_w4_s5|uua": {
+   "alpha": 0.0,
+   "beta": 2.955507855843688,
+   "blocks_per_sm": 4
+  }
+ },
+ "schema_version": 1,
+ "spec": {
+  "alignment": true,
+  "occupancy": true,
+  "padding": true,
+  "tile_overhead": true
+ }
+}

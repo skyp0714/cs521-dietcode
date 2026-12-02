@@ -7,7 +7,7 @@ ideas to dynamic GEMM/BMM in PyTorch/TorchInductor.
 
 - **Input:** matrices `A`, `B` with varying shapes; benchmark shapes and dtype.
 - **Output:** `C = A @ B`; JSON results with correctness, latency, and environment.
-- **Progress:** Joint tuning on H100 covered 128 BERT sequence lengths in 48.8 s versus 263.4 s for per-shape tuning, with comparable kernel latency. [Measurements](docs/figures/h100-joint-tuning/)
+- **Progress:** Joint tuning on H100 covered 128 BERT sequence lengths in 48.8 s versus 263.4 s for per-shape tuning, with comparable kernel latency. [Tuner measurements](docs/figures/h100-joint-tuning/) · [Compiled BERT layer on H100](docs/inductor.md)
 
 ## Files and data flow
 
@@ -25,6 +25,7 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 | [search_space.py](src/dietcode/search_space.py) | GPU limits → shape-generic kernel configs (730 on H100, 712 on A100). |
 | [measure.py](src/dietcode/measure.py) | Config + problem → correctness, compile time, registers/shared memory, kernel-only latency. |
 | [cost_model.py](src/dietcode/cost_model.py) | Measurements → fitted `DietCodePredictor` (`predict_us`). See [cost model](docs/cost-model.md). |
+| [inductor.py](src/dietcode/inductor.py) | Frozen linear weights and a predictor → a custom matrix multiplication in a compiled BERT layer. |
 | [dispatch.py](src/dietcode/dispatch.py) | Tensors + candidates + predictor → selected kernel → result tensor. Currently falls back to PyTorch without candidates. |
 | [eval_predictor.py](scripts/eval_predictor.py) | Measure train/test shapes → fit → regret table and plots. See [experiments](docs/experiments.md). |
 | [run_gpu_baselines.sh](scripts/run_gpu_baselines.sh) | Runs all three GPU baselines and saves results plus environment records. |
@@ -40,7 +41,7 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 - [x] **Person 1:** lift configuration limits and validate the 32 candidates used in the H100 comparison.
 - [x] **Person 2:** simulate joint and per-shape tuning, time both on H100 and export a frozen shortlist. [Simulation](https://github.com/skyp0714/cs521-dietcode/blob/c732173/docs/tuning.md) · [H100 results](docs/figures/h100-joint-tuning/)
 - [x] **Team:** compare tuning cost and unseen kernel latency over the BERT length sweep.
-- [ ] **Person 3:** integrate one BERT matrix multiplication with TorchInductor and verify actual kernel execution.
+- [x] **Person 3:** integrate the BERT query projection with TorchInductor and verify GPU kernel execution and whole-layer latency on H100. [Integration and results](docs/inductor.md)
 - [ ] **Team:** expand the general benchmark workload file and complete the final model-level comparison and report.
 
 To run the frozen H100 model on the three unseen shapes:

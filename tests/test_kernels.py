@@ -5,6 +5,7 @@ import unittest
 from dietcode.contracts import KernelConfig, Problem
 from dietcode.dispatch import RuntimeDispatcher
 from dietcode.kernels import DEFAULT_CONFIGS, make_candidates
+from dietcode.search_space import enumerate_configs
 from dietcode.workloads import load_workloads
 
 
@@ -17,9 +18,16 @@ class CandidateTests(unittest.TestCase):
 
     def test_reject_invalid_or_duplicate_configs(self):
         for configs in [(KernelConfig(block_m=17),), (KernelConfig(num_warps=3),),
-                        (KernelConfig(num_stages=5),), (DEFAULT_CONFIGS[0],) * 2]:
+                        (KernelConfig(num_stages=6),), (DEFAULT_CONFIGS[0],) * 2]:
             with self.subTest(configs=configs), self.assertRaises(ValueError):
                 make_candidates(configs)
+
+    def test_generated_space_can_use_normal_factory(self):
+        limits = {"max_shared_mem": 160 * 1024, "max_threads_per_block": 1024}
+        configs = enumerate_configs(limits)
+        candidates = make_candidates(configs)
+        self.assertEqual([candidate.config for candidate in candidates], configs)
+        self.assertTrue(any(c.block_m >= 128 and c.num_warps == 2 and c.num_stages == 5 for c in configs))
 
     def test_unsupported_inputs_do_not_select_a_kernel(self):
         dispatcher = RuntimeDispatcher(make_candidates())

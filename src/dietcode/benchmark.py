@@ -13,19 +13,11 @@ import time
 
 from .cost_model import DietCodePredictor
 from .dispatch import RuntimeDispatcher
-from .kernels import make_candidates
 from .workloads import load_workloads
 
 
 def load_dispatcher(model_path, gpu_name):
-    predictor = DietCodePredictor.load(model_path)
-    trained_gpu = predictor.metadata.get("gpu")
-    if trained_gpu and trained_gpu != gpu_name:
-        raise ValueError(f"model was trained on {trained_gpu}, benchmark is running on {gpu_name}")
-    candidates = [c for c in make_candidates() if predictor.knows(c.config)]
-    if not candidates:
-        raise ValueError("model contains no measured configurations among the default Triton candidates")
-    return RuntimeDispatcher(candidates, predictor)
+    return RuntimeDispatcher.from_predictor(DietCodePredictor.load(model_path), gpu_name)
 
 
 def make_backend(torch, name, op):
