@@ -11,12 +11,13 @@ into one measured GEMM/BMM implementation.
 
 ## TODO — integration order
 
-- [ ] Agree on `contracts.py`, GPU/software versions, and measurement format.
-- [ ] Connect one GEMM candidate to dispatch and correctness/timing checks.
-- [ ] Add the predictor, irregular shapes, and BMM.
-- [ ] Add joint tuning and a per-shape tuner over the same candidates.
+- [x] Agree on `contracts.py`, GPU/software versions, and measurement format.
+- [x] Connect one GEMM candidate to dispatch and correctness/timing checks.
+- [x] Add the predictor, irregular shapes, and BMM.
+- [x] Add joint tuning and a per-shape tuner over the same candidates.
 - [ ] Integrate selection with TorchInductor and verify actual kernel execution.
-- [ ] Freeze unseen workloads and compare results for the final report.
+- [x] Freeze the operator test shapes and compare the two tuners on H100. [Results](figures/h100-joint-tuning/)
+- [ ] Complete the model-level comparison and final report.
 
 Progress meeting: **November 13–19, 2026**, with a one-page report beforehand.
 Final report/code: **December 9, 2026*** in the assignment; confirm course updates.

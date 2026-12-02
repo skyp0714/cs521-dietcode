@@ -7,8 +7,7 @@ ideas to dynamic GEMM/BMM in PyTorch/TorchInductor.
 
 - **Input:** matrices `A`, `B` with varying shapes; benchmark shapes and dtype.
 - **Output:** `C = A @ B`; JSON results with correctness, latency, and environment.
-- **Current status:** the H100 benchmark runs three PyTorch baselines and the shared predictor
-  with the four default Triton kernels. [H100 dispatch measurements](docs/figures/h100-dispatch.csv)
+- **Progress:** Joint tuning on H100 covered 128 BERT sequence lengths in 48.8 s versus 263.4 s for per-shape tuning, with comparable kernel latency. [Measurements](docs/figures/h100-joint-tuning/)
 
 ## Files and data flow
 
@@ -38,12 +37,11 @@ configs/workloads.json → workloads.py → benchmark.py → results/*.json
 - [x] **Person 2:** collect train-shape candidate timings with `measure.py` and fit the shared predictor.
 - [x] **Person 3:** load the fitted predictor in the benchmark, dispatch to measured candidates,
   and verify the selected GEMM/BMM kernels on H100. [Figure](docs/figures/h100-dispatch.png)
-- [ ] **Person 1:** lift configuration limits and validate the expanded candidate set on H100.
-- [ ] **Person 2:** simulate joint and per-shape tuning on the measured table, then time both tuners and export a shortlist.
-- [ ] **Person 3:** integrate kernel selection with TorchInductor and verify the
-  selected team kernels actually execute in compiled graphs.
-- [ ] **Team:** expand `workloads.json`; compare tuning cost and latency against
-  the baselines and a per-shape Triton tuner on frozen unseen shapes, then report results.
+- [x] **Person 1:** lift configuration limits and validate the 32 candidates used in the H100 comparison.
+- [x] **Person 2:** simulate joint and per-shape tuning, time both on H100 and export a frozen shortlist. [Simulation](https://github.com/skyp0714/cs521-dietcode/blob/c732173/docs/tuning.md) · [H100 results](docs/figures/h100-joint-tuning/)
+- [x] **Team:** compare tuning cost and unseen kernel latency over the BERT length sweep.
+- [ ] **Person 3:** integrate one BERT matrix multiplication with TorchInductor and verify actual kernel execution.
+- [ ] **Team:** expand the general benchmark workload file and complete the final model-level comparison and report.
 
 To run the frozen H100 model on the three unseen shapes:
 
