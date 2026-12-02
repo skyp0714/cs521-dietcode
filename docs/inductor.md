@@ -1,6 +1,6 @@
 # TorchInductor integration for BERT inference
 
-Replace one trained query projection before compiling a Hugging Face BERT model. The example assumes a BERT-base model already on the target H100 in FP16.
+Compile one encoder layer from a Hugging Face BERT-base model already on the target H100 in FP16.
 
 ```python
 import torch
@@ -8,10 +8,11 @@ from dietcode.cost_model import DietCodePredictor
 from dietcode.inductor import DietCodeLinear
 
 bert.eval()
-attn = bert.encoder.layer[0].attention.self
+layer = bert.encoder.layer[0]
+attn = layer.attention.self
 model = DietCodePredictor.load("configs/models/h100-bert-seed0.json")
 attn.query = DietCodeLinear(attn.query, model).eval()
-compiled = torch.compile(bert, backend="inductor", fullgraph=True)
+compiled_layer = torch.compile(layer, backend="inductor", fullgraph=True)
 ```
 
 Run under `torch.inference_mode()`. For a variable sequence length greater than one, mark dimension 1 of the input tensors with `torch._dynamo.mark_dynamic(input_tensor, 1)` before calling the compiled model. The module snapshots the linear weight in the row-major layout the kernels require. The compiled graph calls `dietcode::mm`; its fake implementation supplies the output shape and its runtime implementation picks a kernel from the frozen shortlist. CPU and non-FP16 projections use PyTorch linear.
