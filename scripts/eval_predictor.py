@@ -1,13 +1,11 @@
 """Train the cost model on some sequence lengths T and test it on unseen ones.
 
     # 1. measure train + test shapes (writes results/tuning/eval-*.jsonl)
-    python scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 2
+    python scripts/eval_predictor.py measure --config-stride 2
     # 2. fit on train T, score on test T, draw plots into results/plots/
     python scripts/eval_predictor.py analyze results/tuning/eval-....jsonl
 
-``--unlock-kernel-configs`` TEMPORARILY bypasses Person 1's ``_validate_config``
-inside this process only (their source is untouched), so configs outside its
-current 16-64 tile / 4-8 warp / 2-4 stage limits can be measured.
+Candidates are measured through the regular kernel factory.
 """
 
 import argparse
@@ -32,12 +30,9 @@ TEST_T = [5, 43, 81, 119]  # from the paper's evaluation points (Fig. 8/10)
 def measure(args):
     import torch
     import triton
-    from dietcode import kernels
     from dietcode.measure import kernel_accepts, make_inputs, measure_config
     from dietcode.search_space import device_limits
 
-    if args.unlock_kernel_configs:
-        kernels._validate_config = lambda config: None  # temporary, this process only
     device = torch.device("cuda", torch.cuda.current_device())
     torch.manual_seed(args.seed)
     limits = device_limits(device)
@@ -50,7 +45,7 @@ def measure(args):
     output.parent.mkdir(parents=True, exist_ok=True)
     header = {"kind": "header", "gpu": torch.cuda.get_device_name(device), "limits": limits,
               "torch": torch.__version__, "triton": triton.__version__, "kernel": "dietcode.kernels",
-              "unlocked": args.unlock_kernel_configs, "config_stride": args.config_stride,
+              "unlocked": False, "config_stride": args.config_stride,
               "train_t": args.train_t, "test_t": args.test_t, "num_configs": len(configs)}
     print(f"{len(configs)} configs x {len(problems)} shapes -> {output}", flush=True)
     start = time.perf_counter()
@@ -62,8 +57,6 @@ def measure(args):
                                         warmup=args.warmup, repeats=args.repeats)
                 record.update(kind="measurement", split=split, workload=workload, t=t)
                 f.write(json.dumps(record) + "\n")
-                if record.get("error_type"):
-                    break
             f.flush()
             if (i + 1) % 20 == 0:
                 print(f"  {i + 1}/{len(configs)} configs, {time.perf_counter() - start:.0f}s", flush=True)
@@ -97,11 +90,8 @@ def _remeasure(header, by_shape, models, static, top=3):
     bad config look best; timing the decisive configs twice removes most of that.
     """
     import torch
-    from dietcode import kernels
     from dietcode.measure import make_inputs, measure_config
 
-    if header.get("unlocked"):
-        kernels._validate_config = lambda config: None  # temporary, this process only
     device = torch.device("cuda", torch.cuda.current_device())
     changed = 0
     for rs in by_shape.values():
@@ -305,7 +295,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     m = sub.add_parser("measure")
-    m.add_argument("--unlock-kernel-configs", action="store_true")
+    m.add_argument("--unlock-kernel-configs", action="store_true", help=argparse.SUPPRESS)
     m.add_argument("--config-stride", type=int, default=1, help="measure every n-th default config")
     m.add_argument("--train-t", type=lambda s: [int(v) for v in s.split(",") if v], default=TRAIN_T)
     m.add_argument("--test-t", type=lambda s: [int(v) for v in s.split(",") if v], default=TEST_T)

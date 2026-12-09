@@ -94,8 +94,6 @@ def measure(args):
                               in_default_space=reason is None, pruned_by=reason,
                               est_shared_bytes=shared_memory_bytes(config))
                 f.write(json.dumps(record) + "\n")
-                if record.get("error_type"):
-                    break  # a config that fails to compile fails on every shape
             f.flush()
             if (i + 1) % 25 == 0:
                 print(f"  {i + 1}/{len(configs)} configs, {time.perf_counter() - start:.0f}s", flush=True)
@@ -120,12 +118,14 @@ def summarize(path):
     print(f"\nconfigs measured: {len(by_config)} (in default space: {len(default)})")
 
     print("\n[1] default-space configs")
-    failed = {n: rs[0]["error_type"] for n, rs in default.items() if rs[0].get("error_type")}
-    print(f"  compile/launch failures: {len(failed)} {dict(Counter(failed.values()))}")
+    failed = {n: next(r["error_type"] for r in rs if r.get("error_type") and r.get("correct") is not False)
+              for n, rs in default.items()
+              if any(r.get("error_type") and r.get("correct") is not False for r in rs)}
+    print(f"  compile/launch/timing failures: {len(failed)} {dict(Counter(failed.values()))}")
     for n, e in sorted(failed.items())[:10]:
         print(f"    {n}: {e}")
     ok = [r for rs in default.values() for r in rs if "first_call_ms" in r]
-    wrong = sorted({r["config_name"] for r in ok if not r["correct"]})
+    wrong = sorted({r["config_name"] for r in ok if r.get("correct") is False})
     print(f"  incorrect results: {len(wrong)} configs {wrong[:10]}")
     spills = sorted({r["config_name"] for r in ok if (r.get("n_spills") or 0) > 0})
     print(f"  configs with register spills: {len(spills)} {spills[:10]}")

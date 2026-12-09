@@ -64,4 +64,36 @@ from kernel development tests.
 The four default candidates passed the train and edge-case correctness tests on H100 NVL.
 The [H100 sweep](figures/h100-joint-tuning/) tested 32 configurations. The [compiled BERT layer](inductor.md) reuses a frozen H100 shortlist.
 
+## Expanded candidate validation on A100
+
+Activate the existing A100 environment and run from the repository root:
+
+```bash
+python scripts/validate_a100_kernels.py --limit 8 --repeats 3 \
+  --output results/tuning/a100-kernels-smoke.jsonl
+python scripts/validate_a100_kernels.py --output results/tuning/a100-kernels.jsonl
+```
+
+The script requires an A100 or A100 MIG device and queries its resource limits.
+Both runs include all four defaults and use only the `train` shapes in
+`configs/workloads.json`. The full sweep also measures every config kept by
+the hardware-based search policy. Each pair is checked against the FP32 PyTorch
+reference rounded to FP16 before timing. The JSONL records failures, both timing
+metrics, and compiled resource data when available. The companion summary lists
+configs that passed on every training shape and compares the fastest of the
+four defaults with the fastest validated config per shape.
+
+Share both files and the GPU/driver/version details with the team. Use the
+summary's `validated_configs` entries as `KernelConfig(**settings)` with
+`make_candidates` for an expanded dispatch test. Use a separate output path
+for repeated measurements. The expanded sweep still needs to run on A100.
+
+## PyTorch smoke test on Tesla T4
+
+If the server assigns a Tesla T4, activate a CUDA-enabled PyTorch environment
+and run `python scripts/run_t4_smoke.py`. It runs FP16 PyTorch eager on the same
+training shapes and saves `results/gpu/t4-eager.json`. The T4 has compute
+capability 7.5, and the custom Triton kernel requires 8.0 or newer. Keep the T4
+baseline separate from the A100 candidate validation and timing results.
+
 Implementation reference: [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html).

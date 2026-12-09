@@ -40,12 +40,12 @@ Configs that spill registers on a train shape are dropped from the candidates
 
 ```bash
 # a. smoke test, about 1 minute
-$PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 100 \
+$PY scripts/eval_predictor.py measure --config-stride 100 \
     --train-t 1,33 --test-t 5 --repeats 3 --output results/tuning/eval-smoke.jsonl
 $PY scripts/eval_predictor.py analyze results/tuning/eval-smoke.jsonl --plots results/plots/smoke
 
 # b. full run: every 2nd default config (356 on A100) x 39 shapes, about 60-90 min
-$PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 2 \
+$PY scripts/eval_predictor.py measure --config-stride 2 \
     --output results/tuning/eval-a100.jsonl
 
 # c. fit, score and plot (--remeasure re-times the decisive configs; a few minutes)
@@ -55,7 +55,7 @@ $PY scripts/eval_predictor.py analyze results/tuning/eval-a100.jsonl --remeasure
 
 | Option | Meaning |
 | --- | --- |
-| `--unlock-kernel-configs` | Temporarily bypasses Person 1's config limits (tiles 16–64, 4/8 warps, 2–4 stages) inside this process. Their source is not changed. Without it, only configs their kernel accepts are measured. |
+| `--unlock-kernel-configs` | Accepted for older commands. The kernel factory now accepts the generated config settings directly. |
 | `--config-stride N` | Measure every N-th config of the default search space. `1` = all of them (about twice as long). |
 | `--train-t`, `--test-t` | Comma-separated sequence lengths. Keep them disjoint. |
 | `--repeats` | CUDA-graph replays per measurement (default 15). |
@@ -132,7 +132,7 @@ unaligned BMM poorly. Measure only the missing T, with the same `--config-stride
 same GPU, and analyze both files together:
 
 ```bash
-$PY scripts/eval_predictor.py measure --unlock-kernel-configs --config-stride 2 \
+$PY scripts/eval_predictor.py measure --config-stride 2 \
     --train-t 9,25,57,97 --test-t "" --output results/tuning/eval-a100-odd.jsonl
 $PY scripts/eval_predictor.py analyze results/tuning/eval-a100.jsonl results/tuning/eval-a100-odd.jsonl \
     --remeasure --plots results/plots/a100-odd | tee results/plots/a100-odd-summary.txt
